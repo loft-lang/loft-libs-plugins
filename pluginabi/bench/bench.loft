@@ -5,7 +5,7 @@
 // with a hash of what they produced.
 //
 //     loft --interpret bench/bench.loft [--n N]         the interpreter
-//     loft --native-release bench/bench.loft [--n N]    compiled
+//     loft --ship bench/bench.loft [--n N]              compiled
 //     rustc -O --edition=2021 bench/bench.rs -o bench/.build/stats_rs   the Rust twin
 //
 // One tab-separated line per routine: name, iterations, total µs, ns per op, frames one op
@@ -93,7 +93,7 @@ fn payload(n: integer, v: integer) -> vector<u8> {
 
 fn payload_b64(n: integer, v: integer) -> text { bytes_to_base64(payload(n, v)) }
 
-// ── check_request: decode twice, then six text compares ─────────────
+// ── check_request: decode once, then six text compares ──────────────
 
 /// 32 frames: op `OPS[j % 7]` (so one in seven is unknown), a 64-byte state and a 16-byte
 /// argument; every eighth frame loses its last byte, which no decode accepts.

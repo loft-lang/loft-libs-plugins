@@ -22,20 +22,17 @@
 // inside a kernel.
 //
 // THE SAME ALGORITHM IN EVERY LANE (bench/README.md § The row protocol, rule 1): the twin
-// follows the library's steps, not the shortest Rust route to the same answer.  Two rows carry
+// follows the library's steps, not the shortest Rust route to the same answer.  One row carries
 // work the library does that an idiomatic implementation would not, and a library author
 // reading a ratio should know it is in BOTH lanes of that ratio:
-//   - `check_request` decodes the frame TWICE: `pa_decode_ok` builds the whole value tree to
-//     read its `ok`, then `pa_text(pa_decode(frame), "op")` builds it again to read one
-//     field.  An idiomatic port decodes once and asks both questions of that one value; the
-//     twin's `check_request` decodes twice, as the library does.
 //   - `req_state_b64` (the row's op reads all three fields — `req_op`, `req_state_b64`,
 //     `req_arg_b64`) decodes the frame THREE times, once per field, because each reader is
 //     `pa_<kind>(pa_decode(frame), key)` and nothing carries the decoded value between them.
 //     An idiomatic port decodes once and borrows the three fields off the one map; the twin's
 //     three readers each decode, scan the map for their key, and answer as the library does —
 //     the op as a fresh text, the state and the argument re-encoded to base64.
-// `request` needed no re-alignment: its three entries, two base64 decodes and canonical
+// `check_request` and `request` needed no extra passes: `check_request` decodes once and checks
+// `op` in the vocabulary, and `request`'s three entries, two base64 decodes and canonical
 // encode are the library's steps already.  What the twin's decoder still does differently
 // is Rust's, not the library's: it borrows each string out of the frame where the loft
 // decoder copies it byte by byte into a fresh vector — that is the codec's representation,
@@ -320,15 +317,9 @@ fn request(op: &str, state_b64: &str, arg_b64: &str) -> Vec<u8> {
     encode_map(m)
 }
 
-/// `pa_decode_ok`: the whole frame decoded — the value tree built and dropped — to answer
-/// whether it decodes.
-fn decode_ok(frame: &[u8]) -> bool {
-    decode(frame).is_ok()
-}
-
 /// `pa_text(pa_decode(frame), key)`: one decode, a linear scan of the map for `key`, the
-/// text answered as a fresh copy (`"{value}"`); "" for a frame that does not decode or a
-/// key that is absent or not a text.
+/// text answered as a fresh copy; "" for a frame that does not decode or a key that is
+/// absent or not a text.
 fn req_text(frame: &[u8], key: &str) -> String {
     match decode(frame) {
         Ok(v) => v.text(key).to_string(),
@@ -358,14 +349,13 @@ fn req_arg_b64(frame: &[u8]) -> String {
     req_bytes_b64(frame, "arg")
 }
 
-/// The library's two steps in the library's order: decode to ask `ok`, then decode AGAIN to
-/// read `op` (`pa_text(pa_decode(frame), "op")`), then the vocabulary check.
+/// The library's two steps in the library's order: decode once (`decode(frame)`), then read `op`
+/// in place (`pa_text(d.value, "op")`) and check the vocabulary.
 fn check_request(frame: &[u8]) -> &'static str {
-    if !decode_ok(frame) {
+    let Ok(v) = decode(frame) else {
         return ERR_MALFORMED;
-    }
-    let op = req_op(frame);
-    if !valid_op(&op) {
+    };
+    if !valid_op(v.text("op")) {
         return ERR_UNKNOWN_OP;
     }
     ""

@@ -50,38 +50,31 @@ use crypto::*;   // base64 <-> bytes
 // ---------- CBOR helpers ----------
 // Inlined rather than depending on a project-local CBOR wrapper: a published protocol library
 // must stand on published deps alone.
-//
-// ALL PREFIXED `pa_`, and that is not cosmetic. A library's PRIVATE helpers still share a name
-// space with every other library in a consumer's program, so a plain `decode_value` here collides
-// with a consumer's own `decode_value` — which is exactly what happened: the collision was
-// invisible in this package's own tests and in a minimal consumer, and only surfaced in a program
-// that used both. A published library must not impose names a consumer cannot see coming.
 fn pa_ctext(s: text) -> CborValue        { return CText { value: s }; }
 fn pa_cbool(b: boolean) -> CborValue     { return CBool { value: b }; }
 fn pa_cbytes(b64: text) -> CborValue { return CBytes { value: base64_to_bytes(b64) }; }
 fn pa_te(k: text, v: CborValue) -> CborEntry { return CborEntry { key: CText { value: k }, value: v }; }
 
 fn pa_decode(bytes: vector<u8>) -> CborValue { decode(bytes).value }
-fn pa_decode_ok(bytes: vector<u8>) -> boolean { d = decode(bytes); return d.ok; }
 
-
-fn pa_get(m: CborValue, key: text) -> CborValue {
-  match m {
-    CMap { entries } => {
-      for e in entries {
-        match e.key { CText { value } => { if value == key { return e.value; } }, _ => {} }
-      }
-    },
-    _ => {}
+fn pa_get(entries: const vector<CborEntry>, key: text) -> const &CborValue? {
+  for i in 0..len(entries) {
+    if entries[i].key is CText { value } {
+      if value == key { return entries[i].value; }
+    }
   }
-  return CNull;
+  return null;
 }
-fn pa_text(m: CborValue, key: text) -> text {
-  match pa_get(m, key) { CText { value } => { return "{value}"; }, _ => {} }
+fn pa_text(m: const CborValue, key: text) -> text {
+  if m is CMap { entries } {
+    if pa_get(entries, key) is CText { value } { return value; }
+  }
   return "";
 }
-fn pa_bytes(m: CborValue, key: text) -> text {
-  match pa_get(m, key) { CBytes { value } => { return bytes_to_base64(value); }, _ => {} }
+fn pa_bytes(m: const CborValue, key: text) -> text {
+  if m is CMap { entries } {
+    if pa_get(entries, key) is CBytes { value } { return bytes_to_base64(value); }
+  }
   return "";
 }
 
@@ -181,11 +174,12 @@ pub fn reply_err(code: text) -> vector<u8> {
 // the boolean true, reads as failure — the fail-closed direction.
 // Example: @PAB-002
 pub fn reply_is_ok(frame: vector<u8>) -> boolean {
-  if !pa_decode_ok(frame) { return false; }
-  match pa_get(pa_decode(frame), "ok") {
-    CBool { value } => { return value; },
-    _ => { return false; },
+  d = decode(frame);
+  if !d.ok { return false; }
+  if d.value is CMap { entries } {
+    if pa_get(entries, "ok") is CBool { value } { return value; }
   }
+  return false;
 }
 
 // The success payload, base64.  Only meaningful once `reply_is_ok` says yes —
@@ -212,8 +206,9 @@ pub const ERR_PLUGIN:     text = "plugin-error";
 // re-deriving them — the contract has one front door.
 // Example: @PAB-003
 pub fn check_request(frame: vector<u8>) -> text {
-  if !pa_decode_ok(frame) { return ERR_MALFORMED; }
-  op = pa_text(pa_decode(frame), "op");
+  d = decode(frame);
+  if !d.ok { return ERR_MALFORMED; }
+  op = pa_text(d.value, "op");
   if !valid_op(op) { return ERR_UNKNOWN_OP; }
   return "";
 }
