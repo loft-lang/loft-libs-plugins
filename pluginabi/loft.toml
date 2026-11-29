@@ -1,15 +1,16 @@
 [package]
 name = "pluginabi"
-version = "0.1.10"
-loft = ">=2026.10.0"
+version = "0.1.11"
+loft = ">=2026.11.20261128"
 api_compatible_with  = "0.1.0"   # oldest own release this is a drop-in for
 data_compatible_with = "0.1.0"   # oldest own release whose stored data this reads
 description = "Plugin call protocol — the six-operation contract (initial_state / apply_op / make_op / render / snapshot / load_snapshot) as canonical-CBOR frames over a byte channel. Not a runtime, ABI or sandbox: loft already provides those."
 repository = "loft-libs-plugins"
+categories = ["plugins"]
 
 [library]
 entry = "src/pluginabi.loft"
 
 [dependencies]
-cbor = ">=0.1.12"  # a FLOOR: reads its variant fields, `pub` from 0.1.12 (loft C140). A bare version is an exact pin.
-crypto = ">=0.3.11"
+cbor = ">=0.1.14"  # a FLOOR: reads its variant fields, `pub` from 0.1.12 (loft C140). A bare version is an exact pin.
+crypto = ">=0.5.1"

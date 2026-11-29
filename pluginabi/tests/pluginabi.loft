@@ -63,13 +63,9 @@ fn test_reply_round_trip_and_fails_closed() {
   assert(!reply_is_ok(request(OP_RENDER, "", "")), "a REQUEST frame is not a success reply");
 }
 
-// Large-payload coverage (loft#651). Every other test used 2-3 byte payloads; a real `merge3`
-// frame carries a whole serialized document, so large fields are the COMMON case. This asserts the
-// contract holds to 300 bytes. NOTE: loft#651 (the crash where `pa_get`'s old statement-form
-// `match` corrupted a heap CborValue past ~54 bytes) is CONTEXT-SENSITIVE — it fires reliably as a
-// standalone program but NOT inside this test harness, so this test does not by itself distinguish
-// the buggy `pa_get` from the fixed one. The reliable repro is a program (see the zero-trust repo's
-// upstream/match-stmt-return-heap-repro.loft); this test guards the contract and documents intent.
+// Large-payload coverage. Every other test uses 2-3 byte payloads; a real plugin frame carries a
+// whole serialized document, so large fields are the common case. Asserts the round-trip contract
+// holds up to 300 bytes.
 fn test_large_payload_round_trip() {
   for sz in [1, 40, 53, 54, 100, 300] {
     raw: vector<u8> = []; for i in 0..sz { raw += [ ((i * 7 + 3) & 255) as u8 ]; }
