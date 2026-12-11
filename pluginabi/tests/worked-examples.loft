@@ -34,6 +34,7 @@ use crypto::*;
 // invisible at the call site — so `request` checks it: a raw string that is
 // not base64 answers an empty frame, which the front door refuses.
 // @PAB-001 — a payload is base64 text, and a raw string is refused at the front door
+#test
 fn test_a_payload_is_base64_text() {
   // ⚠ The mistake, spelled the way it types.  "hello" is five characters and
   // not base64 — `base64_to_bytes` answers nothing for it — so `request`
@@ -68,6 +69,7 @@ fn test_a_payload_is_base64_text() {
 // absent.  So neither accessor can be read as a verdict, in either
 // direction.
 // @PAB-002 — ask reply_is_ok first; "" is both outcomes' answer
+#test
 fn test_only_reply_is_ok_classifies_a_reply() {
   rp_fail = reply_err(ERR_PLUGIN);
   rp_empty = reply_ok("");            // a genuine success with nothing to return
@@ -113,6 +115,7 @@ fn host_reads(hr_frame: vector<u8>) -> text {
 // REPLY frame handed to it comes back `unknown-op`, because a reply
 // decodes perfectly and simply has no `op`.
 // @PAB-003 — the front door validates the frame, never the payload
+#test
 fn test_the_front_door_checks_the_envelope() {
   // ⚠ `""` means ACCEPTABLE.  The return is the code to reply WITH, so
   // the check reads backwards from every boolean guard around it.
