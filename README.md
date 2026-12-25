@@ -9,15 +9,15 @@ Plugin-authoring libraries for [loft](https://github.com/loft-lang/loft) — eac
 to the registry under its own name.
 
 Per the chunked-repo design in
-[loft's lib_plans/12-library-extraction/](https://github.com/jjstwerff/loft/blob/main/doc/claude/lib_plans/12-library-extraction/README.md)
+[loft's lib_plans/12-library-extraction/](https://github.com/loft-lang/loft/blob/main/doc/claude/lib_plans/12-library-extraction/README.md)
 § Chunk grouping. A plugin runtime is its own domain — not networking, not documents — so it gets
 its own chunk rather than living in `loft-libs-net`.
 
 ## Packages
 
-| Subdir | Package | Status |
-|---|---|---|
-| [`pluginabi/`](pluginabi/) | `pluginabi` — the plugin call protocol | v0.1.2 |
+| Subdir | Package |
+|---|---|
+| [`pluginabi/`](pluginabi/) | `pluginabi` — the plugin call protocol |
 
 ## `pluginabi` — what it is, and what it deliberately is not
 
@@ -66,7 +66,7 @@ it cannot go stale.
 ### Sandboxing
 
 This package makes no safety claims and needs to make none: loft's own
-[@PLN86 admission control](https://github.com/jjstwerff/loft/blob/main/doc/claude/SANDBOX.md)
+[@PLN86 admission control](https://github.com/loft-lang/loft/blob/main/doc/claude/SANDBOX.md)
 proves a plugin total **at load** — bounded loops, acyclic recursion, an allow-listed capability
 set, and a declared data envelope — so a host that admits a plugin before running it needs no
 runtime guard. `pluginabi` itself is admissible at **O(1)**, so it costs a plugin nothing against
